@@ -1,0 +1,10 @@
+{
+  "clang": "/usr/bin/clang",
+  "esbuild": "/opt/homebrew/lib/node_modules/esbuild/node_modules/@esbuild/darwin-arm64/bin/esbuild",
+  "codesign": "/usr/bin/codesign",
+  "ditto": "/usr/bin/ditto",
+  "xcrun": "/usr/bin/xcrun",
+  "lsregister": "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister",
+  "security": "/usr/bin/security",
+  "git": "/usr/bin/git"
+}

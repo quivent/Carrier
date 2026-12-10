@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Carrier bench</title>
+  <style>
+    body { font: 15px/1.5 system-ui, -apple-system, sans-serif; margin: 2rem; color: #1d1d1f; }
+    pre { font: 13px/1.6 ui-monospace, SFMono-Regular, monospace; background: #f5f5f7; padding: 1rem 1.25rem; border-radius: 8px; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #141619; color: #e6e8eb; }
+      pre { background: #1e2126; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Carrier: the page-to-service crossing</h1>
+  <pre id="out">Checking host…</pre>
+  <script type="module">
+    const out = document.getElementById('out')
+    const hasCarrier = typeof window.carrier?.post === 'function'
+    if (location.protocol === 'file:' || (!hasCarrier && location.protocol !== 'carrier:')) {
+      out.textContent = [
+        'This benchmark must be opened inside Carrier (carrier://bench/) or over valence-http.',
+        '',
+        'Run:',
+        '  valence-stdio --source build.mjs carrier ./build ./shell/bench.mjs',
+        '  open ./build/Carrier.app',
+      ].join('\n')
+    } else {
+      const post = data => window.carrier?.post(JSON.stringify(data))
+      addEventListener('unhandledrejection', e => {
+        out.textContent += '\nerror: ' + String(e.reason)
+        post({ kind: 'progress', error: String(e.reason) })
+      })
+      async function time(label, n, run) {
+        for (let i = 0; i < 50; i++) await run()
+        const start = performance.now()
+        for (let i = 0; i < n; i++) await run()
+        const mean = (performance.now() - start) * 1000 / n
+        out.textContent += '\n' + `${label.padEnd(36)} ${mean.toFixed(1)} µs per call`
+        return { label, n, mean: +mean.toFixed(1) }
+      }
+      const mode = location.protocol === 'carrier:' ? 'carrier:// in process' : 'loopback HTTP (valence-http)'
+      out.textContent = `Mode: ${mode}\n`
+      const results = { mode }
+      results.ping = await time('ping (JSON)', 3000, async () => (await fetch('/api/ping')).json())
+      results.bytes = await time('196 KB of bytes', 400, async () => (await fetch('/api/bytes')).arrayBuffer())
+      if (hasCarrier) {
+        results.message = await time('message page → shell → page', 3000, () => new Promise(resolve => {
+          addEventListener('carrier', resolve, { once: true })
+          post({ kind: 'echo' })
+        }))
+      }
+      out.textContent += '\n\ndone.'
+      post({ kind: 'results', results })
+    }
+  </script>
+</body>
+</html>
